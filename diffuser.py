@@ -53,10 +53,10 @@ class BlockCarver:
 
     def clear(self):
         if self._is_done:
-            self.model.geom("geom").feature("diff").remove()
+            self.model.geom("geom1").feature().remove("diff")
             self._is_done = False
         for i in range(1, self._count + 1):
-            self.model.geom("geom").feature(f"blk{i}").remove()
+            self.model.geom("geom1").feature().remove(f"blk{i}")
         self._count = 0
 
     def finalize(self, base_name="imp1", geo_name="geom1"):
@@ -117,7 +117,7 @@ class DiffuserFormer:
 
 class RoomEnvironment:
     def __init__(self, cores, filename):
-        self.client = mph.start(cores=cores)
+        self.client = mph.start(cores=None)
         file = list(Path.cwd().glob(filename))[0]
         self.raw_model = self.client.load(file)
         self.model = self.raw_model.java
@@ -171,6 +171,8 @@ def main():
     try:
         room.diffuser.randomize_lengths()
         room.diffuser.update()
+        room.diffuser.randomize_lengths()
+        room.diffuser.update()
         room.mesh()
         room.solve()
         timer.stop()
@@ -180,7 +182,7 @@ def main():
 
     timer.start('Post-processing')
     try:
-        room.set_interp(filename="pressure.csv")
+        room.set_interp(filename="_pressure.csv")
         room.save()
         timer.stop()
     except Exception as e:
