@@ -7,7 +7,7 @@ import diffuser
 
 
 class Tester:
-    frequencies = list(map(int, np.geomspace(20, 500, 5)))
+    frequencies = list(map(round, np.linspace(20, 150, 5)))
     points_path = "random_points.csv"
 
     def __init__(self):
@@ -67,19 +67,37 @@ class Tester:
         features = []
         for freq in sorted(results.keys()):
             features.append(results[freq])
-        return np.array(features)
+        features = np.array(features)
+        return 20 * np.log(np.sqrt(((features * 0.00001) ** 2)) / 2e-5) / np.log(10)
 
     @staticmethod
     def get_reward(features):
-        return np.var(np.log(np.sqrt((features ** 2).sum(0) * 0.063) / 2e-5))
+        return np.var(features / np.mean(features, axis=1, keepdims=True))
+
+
+class FakeTester(Tester):
+    def worker(self, jobs, results, lengths):
+        try:
+            freq = jobs.get(block=False)
+        except Empty:
+            return
+        while True:
+            magnitudes = []
+            for point in self.points:
+                magnitudes.append(np.random.uniform(0.5, 2))
+            results.put([freq, magnitudes])
+            try:
+                freq = jobs.get(block=False)
+            except Empty:
+                break
 
 
 def main():
     timer = diffuser.Timer()
     timer.start("Start")
-    np.random.seed(1919810)
+    np.random.seed(114516)
     numbers1 = np.random.uniform(*diffuser.DiffuserFormer.length, size=diffuser.DiffuserFormer.numbers)
-    numbers2 = np.full(diffuser.DiffuserFormer.numbers, diffuser.DiffuserFormer.length[1])
+    numbers2 = np.full(diffuser.DiffuserFormer.numbers, diffuser.DiffuserFormer.length[1] / 2)
     test = Tester()
     results1 = test.boss(numbers1)
     print("results1:", results1)
