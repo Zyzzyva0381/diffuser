@@ -95,7 +95,7 @@ class FakeTester(Tester):
 def main():
     timer = diffuser.Timer()
     timer.start("Start")
-    np.random.seed(114516)
+    np.random.seed(114514)
     numbers1 = np.random.uniform(*diffuser.DiffuserFormer.length, size=diffuser.DiffuserFormer.numbers)
     numbers2 = np.full(diffuser.DiffuserFormer.numbers, diffuser.DiffuserFormer.length[1] / 2)
     test = Tester()
