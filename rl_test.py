@@ -1,102 +1,62 @@
-import os
 from stable_baselines3.common.evaluation import evaluate_policy
 from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3.common.vec_env import DummyVecEnv
-from stable_baselines3 import A2C, SAC, PPO, TD3, DQN
+from stable_baselines3 import DDPG
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
-from stable_baselines3.common.env_checker import check_env
+import tester
+import diffuser
 
 
-class GoLeftEnv(gym.Env):
-    """
-    Custom Environment that follows gym interface.
-    This is a simple env where the agent must learn to go always left.
-    """
-
-    metadata = {"render_modes": ["console"]}
-
-    # Define constants for clearer code
-    LEFT = 0
-    RIGHT = 1
-
-    def __init__(self, grid_size=10, render_mode="console"):
-        super(GoLeftEnv, self).__init__()
-        self.render_mode = render_mode
-
-        # Size of the 1D-grid
-        self.grid_size = grid_size
-        # Initialize the agent at the right of the grid
-        self.agent_pos = grid_size - 1
-
-        # Define action and observation space
-        # They must be gym.spaces objects
-        # Example when using discrete actions, we have two: left and right
-        n_actions = 2
-        self.action_space = spaces.Discrete(n_actions)
-        # The observation will be the coordinate of the agent
-        # this can be described both by Discrete and Box space
-        self.observation_space = spaces.Box(
-            low=0, high=self.grid_size, shape=(1,), dtype=np.float32
-        )
+class RoomEnv(gym.Env):
+    def __init__(self, switch_p, switch_seed, max_step):
+        super(RoomEnv, self).__init__()
+        self.action_space = spaces.Box(*diffuser.DiffuserFormer.length, diffuser.DiffuserFormer.numbers,
+                                       dtype=np.float32)
+        self.observation_space = spaces.Box(- float("inf"), float("inf"),
+                                            (len(tester.Tester.frequencies), len(tester.Tester.points)))
+        self.switch_p = switch_p
+        self.switch_generator = np.random.Generator(np.random.PCG64(switch_seed))
+        self.switch_state = bool(self.switch_generator.integers(0, 2))
+        self.steps = -1
+        self.max_step = max_step
 
     def reset(self, seed=None, options=None):
-        """
-        Important: the observation must be a numpy array
-        :return: (np.array)
-        """
         super().reset(seed=seed, options=options)
-        # Initialize the agent at the right of the grid
-        self.agent_pos = self.grid_size - 1
-        # here we convert to float32 to make it more general (in case we want to use continuous actions)
-        return np.array([self.agent_pos]).astype(np.float32), {}  # empty info dict
+        action = self.action_space.sample()
+        features, _, _, _, _ = self.step(action)
+        return features, {}  # empty info dict
 
     def step(self, action):
-        if action == self.LEFT:
-            self.agent_pos -= 1
-        elif action == self.RIGHT:
-            self.agent_pos += 1
-        else:
-            raise ValueError(
-                f"Received invalid action={action} which is not part of the action space"
-            )
-
-        # Account for the boundaries of the grid
-        self.agent_pos = np.clip(self.agent_pos, 0, self.grid_size)
-
-        # Are we at the left of the grid?
-        terminated = bool(self.agent_pos == 0)
-        truncated = False  # we do not limit the number of steps here
-
-        # Null reward everywhere except when reaching the goal (left of the grid)
-        reward = 1 if self.agent_pos == 0 else -1
-
-        # Optionally we can pass additional info, we are not using that for now
+        self.steps += 1
+        if not self.action_space.contains(action):
+            raise ValueError("%r is not a valid action" % action)
+        test = tester.FakeTester()
+        if self.switch_generator.uniform(0, 1) < self.switch_p:
+            self.switch_state = not self.switch_state
+        mph_file = "room_left.mph" if self.switch_state else "room_right.mph"
+        results = test.boss(action, mph_file)
+        features = test.concat_features(results)
+        reward = 1 / test.get_reward(features)
+        terminated = False
+        truncated = self.step >= self.max_step
         info = {}
 
         return (
-            np.array([self.agent_pos]).astype(np.float32),
+            features,
             reward,
             terminated,
             truncated,
             info,
         )
 
-    def render(self):
-        # agent is represented as a cross, rest as a dot
-        if self.render_mode == "console":
-            print("." * self.agent_pos, end="")
-            print("x", end="")
-            print("." * (self.grid_size - self.agent_pos))
-
     def close(self):
         pass
 
 
-env = make_vec_env(GoLeftEnv, n_envs=1, env_kwargs=dict(grid_size=10))
+env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step=100))
 
-model = DQN("MlpPolicy", env, verbose=1)
+model = DDPG("MlpPolicy", env, verbose=1)
 
 mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10, warn=False)
 

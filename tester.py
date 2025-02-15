@@ -9,9 +9,10 @@ import diffuser
 class Tester:
     frequencies = list(map(round, np.linspace(20, 150, 5)))
     points_path = "random_points.csv"
+    points = np.genfromtxt(points_path, delimiter=',', comments="%")
 
     def __init__(self):
-        self.points = np.genfromtxt(self.points_path, delimiter=',', comments="%")
+        pass
 
     def worker(self, jobs, results, lengths, mph_file):
         try:
