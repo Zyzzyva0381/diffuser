@@ -13,12 +13,12 @@ class Tester:
     def __init__(self):
         self.points = np.genfromtxt(self.points_path, delimiter=',', comments="%")
 
-    def worker(self, jobs, results, lengths):
+    def worker(self, jobs, results, lengths, mph_file):
         try:
             freq = jobs.get(block=False)
         except Empty:
             return
-        room = diffuser.RoomEnvironment(None, "acoustics_of_a_room.mph")
+        room = diffuser.RoomEnvironment(None, mph_file)
         while True:
             room.set_freq(freq)
             room.diffuser.set_lengths(lengths)
@@ -35,7 +35,7 @@ class Tester:
             except Empty:
                 break
 
-    def boss(self, lengths, consecutive=False):
+    def boss(self, lengths, mph_file, consecutive=False):
         jobs = Queue()
         for frequency in self.frequencies:
             jobs.put(frequency)
@@ -45,7 +45,7 @@ class Tester:
         workers = cpu_count()
         if not consecutive:
             for _ in range(workers):
-                process = Process(target=self.worker, args=(jobs, results, lengths))
+                process = Process(target=self.worker, args=(jobs, results, lengths, mph_file))
                 processes.append(process)
                 process.start()
             for worker in processes:
@@ -76,7 +76,7 @@ class Tester:
 
 
 class FakeTester(Tester):
-    def worker(self, jobs, results, lengths):
+    def worker(self, jobs, results, lengths, mph_file):
         try:
             freq = jobs.get(block=False)
         except Empty:
@@ -97,15 +97,15 @@ def main():
     timer.start("Start")
     np.random.seed(114514)
     numbers1 = np.random.uniform(*diffuser.DiffuserFormer.length, size=diffuser.DiffuserFormer.numbers)
-    numbers2 = np.full(diffuser.DiffuserFormer.numbers, diffuser.DiffuserFormer.length[1] / 2)
+    numbers2 = numbers1
     test = Tester()
-    results1 = test.boss(numbers1)
+    results1 = test.boss(numbers1, mph_file="room_left.mph")
     print("results1:", results1)
     features1 = test.concat_features(results1)
     print("features1:", features1)
     reward1 = test.get_reward(features1)
     print("reward1:", reward1)
-    results2 = test.boss(numbers2)
+    results2 = test.boss(numbers2, mph_file="room_right.mph")
     print("results2:", results2)
     features2 = test.concat_features(results2)
     print("features2:", features2)
