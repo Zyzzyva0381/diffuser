@@ -36,7 +36,10 @@ class RoomEnv(gym.Env):
         self.step_count += 1
         if not self.action_space.contains(action):
             raise ValueError("%r is not a valid action" % action)
-        self.configuration = np.clip(self.configuration + action, *diffuser.DiffuserFormer.length)
+        self.configuration = ((self.configuration - diffuser.DiffuserFormer.length[0] + action)
+                              % (diffuser.DiffuserFormer.length[1] - diffuser.DiffuserFormer.length[0])
+                              + diffuser.DiffuserFormer.length[0])
+        # self.configuration = np.clip(self.configuration + action, *diffuser.DiffuserFormer.length)
         if self.switch_generator.uniform(0, 1) < self.switch_p:
             self.switch_state = not self.switch_state
         test = tester.Tester()
@@ -61,12 +64,12 @@ class RoomEnv(gym.Env):
 
 
 def main():
-    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=50,
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=60,
                                                           max_stride=0.05))
 
     model = DDPG("MultiInputPolicy", env, verbose=1)
 
-    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=1, warn=False)
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5, warn=False)
 
     print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
     #

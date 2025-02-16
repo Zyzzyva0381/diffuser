@@ -21,7 +21,6 @@ class Tester:
             return
         room = diffuser.RoomEnvironment(None, mph_file)
         while True:
-            print(f"Trying freq: {freq}, lengths: {lengths}")
             room.set_freq(freq)
             room.diffuser.set_lengths(lengths)
             room.diffuser.update()
@@ -38,6 +37,7 @@ class Tester:
                 break
 
     def boss(self, lengths, mph_file, consecutive=False):
+        print(f"Trying lengths: \n{lengths}")
         jobs = Queue()
         for frequency in self.frequencies:
             jobs.put(frequency)
@@ -74,7 +74,9 @@ class Tester:
 
     @staticmethod
     def get_reward(features):
-        return np.var(features / np.mean(features, axis=1, keepdims=True))
+        var = np.var(features / np.mean(features, axis=1, keepdims=True))
+        print(f"Variation is {var}")
+        return var
 
 
 class FakeTester(Tester):
