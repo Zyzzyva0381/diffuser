@@ -39,11 +39,11 @@ class RoomEnv(gym.Env):
         self.configuration = np.clip(self.configuration + action, *diffuser.DiffuserFormer.length)
         if self.switch_generator.uniform(0, 1) < self.switch_p:
             self.switch_state = not self.switch_state
-        test = tester.FakeTester()
+        test = tester.Tester()
         mph_file = "room_left.mph" if self.switch_state else "room_right.mph"
         results = test.boss(self.configuration, mph_file)
         features = {"configuration": self.configuration, "room": test.concat_features(results)}
-        reward = 1 / test.get_reward(features)
+        reward = 1 / test.get_reward(features["room"])
         terminated = False
         truncated = self.step_count >= self.max_step_count
         info = {}
@@ -61,14 +61,14 @@ class RoomEnv(gym.Env):
 
 
 def main():
-    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=20,
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=50,
                                                           max_stride=0.05))
 
-    model = A2C("MultiInputPolicy", env, verbose=1)
+    model = DDPG("MultiInputPolicy", env, verbose=1)
 
     mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=1, warn=False)
 
-    # print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
+    print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
     #
     # model.learn(5000)
     #
