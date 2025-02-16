@@ -21,6 +21,7 @@ class Tester:
             return
         room = diffuser.RoomEnvironment(None, mph_file)
         while True:
+            print(f"Trying freq: {freq}, lengths: {lengths}")
             room.set_freq(freq)
             room.diffuser.set_lengths(lengths)
             room.diffuser.update()

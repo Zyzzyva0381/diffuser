@@ -99,6 +99,8 @@ class DiffuserFormer:
         self.carver.clear()
         for x_n in range(self.numbers[0]):
             for y_n in range(self.numbers[1]):
+                if self.lengths[x_n][y_n] == 0:
+                    continue
                 local_coords = (self.block_size[0] * x_n, self.block_size[1] * y_n, 0)
                 public_coords = (
                     self.origin[0] + local_coords[self.coords_mapping[0]],
@@ -172,6 +174,7 @@ def main():
         room.diffuser.randomize_lengths()
         room.diffuser.update()
         room.diffuser.randomize_lengths()
+        room.diffuser.lengths[2][3] = 0
         room.diffuser.update()
         room.mesh()
         room.solve()

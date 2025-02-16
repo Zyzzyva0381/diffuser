@@ -1,6 +1,6 @@
 from stable_baselines3.common.evaluation import evaluate_policy
 from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3 import DDPG
+from stable_baselines3 import DDPG, A2C, SAC
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
@@ -31,7 +31,7 @@ class RoomEnv(gym.Env):
         self.steps += 1
         if not self.action_space.contains(action):
             raise ValueError("%r is not a valid action" % action)
-        test = tester.FakeTester()
+        test = tester.Tester()
         if self.switch_generator.uniform(0, 1) < self.switch_p:
             self.switch_state = not self.switch_state
         mph_file = "room_left.mph" if self.switch_state else "room_right.mph"
@@ -39,7 +39,7 @@ class RoomEnv(gym.Env):
         features = test.concat_features(results)
         reward = 1 / test.get_reward(features)
         terminated = False
-        truncated = self.step >= self.max_step
+        truncated = self.steps >= self.max_step
         info = {}
 
         return (
@@ -53,17 +53,21 @@ class RoomEnv(gym.Env):
     def close(self):
         pass
 
+def main():
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step=40))
 
-env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step=100))
+    model = A2C("MlpPolicy", env, verbose=1)
 
-model = DDPG("MlpPolicy", env, verbose=1)
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10, warn=False)
 
-mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10, warn=False)
+    # print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
+    #
+    # model.learn(5000)
+    #
+    # mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10)
+    #
+    # print(f"mean_reward:{mean_reward:.2f} +/- {std_reward:.2f}")
 
-print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
 
-model.learn(5000)
-
-mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10)
-
-print(f"mean_reward:{mean_reward:.2f} +/- {std_reward:.2f}")
+if __name__ == "__main__":
+    main()
