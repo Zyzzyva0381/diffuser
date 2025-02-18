@@ -4,6 +4,7 @@ from multiprocessing import cpu_count
 from queue import Empty
 import numpy as np
 import diffuser
+import logger
 
 
 class Tester:
@@ -37,7 +38,7 @@ class Tester:
                 break
 
     def boss(self, lengths, mph_file, consecutive=False):
-        print(f"Trying lengths: \n{lengths}")
+        logger.debug(f"Trying lengths: \n{lengths}")
         jobs = Queue()
         for frequency in self.frequencies:
             jobs.put(frequency)
@@ -75,7 +76,7 @@ class Tester:
     @staticmethod
     def get_reward(features):
         var = np.var(features / np.mean(features, axis=1, keepdims=True))
-        print(f"Variation is {var}")
+        logger.info(f"Variation is {var}")
         return var
 
 

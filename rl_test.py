@@ -1,11 +1,32 @@
-from stable_baselines3.common.evaluation import evaluate_policy
-from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3 import DDPG, A2C, SAC
+from typing import Optional, Union
+
 import gymnasium as gym
-from gymnasium import spaces
 import numpy as np
-import tester
+from gymnasium import spaces
+from stable_baselines3 import DDPG
+from stable_baselines3.common.env_util import make_vec_env
+from stable_baselines3.common.evaluation import evaluate_policy
+from stable_baselines3.common.type_aliases import PolicyPredictor
+
 import diffuser
+import logger
+import tester
+
+
+class Idiot(PolicyPredictor):
+    def __init__(self, max_stride):
+        self.max_stride = max_stride
+
+    def predict(
+            self,
+            observation: Union[np.ndarray, dict[str, np.ndarray]],
+            state: Optional[tuple[np.ndarray, ...]] = None,
+            episode_start: Optional[np.ndarray] = None,
+            deterministic: bool = False,
+    ) -> tuple[np.ndarray, Optional[tuple[np.ndarray, ...]]]:
+        action_space = spaces.Box(-self.max_stride, self.max_stride, diffuser.DiffuserFormer.numbers,
+                                  dtype=np.float32)
+        return action_space.sample(), None
 
 
 class RoomEnv(gym.Env):
@@ -26,6 +47,7 @@ class RoomEnv(gym.Env):
         self.configuration = None
 
     def reset(self, seed=None, options=None):
+        logger.info("Perform reset")
         super().reset(seed=seed, options=options)
         self.configuration = self.configuration_space.sample()
         action = np.zeros(self.action_space.sample().shape, dtype=np.float32)
@@ -34,6 +56,7 @@ class RoomEnv(gym.Env):
 
     def step(self, action):
         self.step_count += 1
+        logger.info(f"Now is step {self.step_count}")
         if not self.action_space.contains(action):
             raise ValueError("%r is not a valid action" % action)
         self.configuration = ((self.configuration - diffuser.DiffuserFormer.length[0] + action)
@@ -64,21 +87,39 @@ class RoomEnv(gym.Env):
 
 
 def main():
+    max_stride = 0.05
+
     env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=60,
-                                                          max_stride=0.05))
+                                                          max_stride=max_stride))
+
+    model = Idiot(max_stride)
+
+    logger.info("Evaluating Idiot")
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5, warn=False)
+
+    logger.info(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}\n")
 
     model = DDPG("MultiInputPolicy", env, verbose=1)
 
+    logger.info("Evaluating DDPG")
     mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5, warn=False)
 
-    print(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}")
-    #
-    # model.learn(5000)
-    #
-    # mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10)
-    #
-    # print(f"mean_reward:{mean_reward:.2f} +/- {std_reward:.2f}")
+    logger.info(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}\n")
+
+    logger.info("Learning ...")
+    model.learn(500)
+    logger.info("Learning complete. \n")
+
+    logger.info("Evaluating DDPG after learning")
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=10)
+
+    logger.info(f"mean_reward:{mean_reward:.2f} +/- {std_reward}\n")
+    logger.info(f"Done. ")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        logger.critical(e)
+        raise e
