@@ -19,10 +19,21 @@ logging.basicConfig(
 
 def get_git_commit_hash():
     try:
-        commit_hash = subprocess.check_output(["git", "rev-parse", "HEAD"]).strip().decode()
-        return commit_hash
-    except subprocess.CalledProcessError:
-        return "Unknown"
+        with open(".git/HEAD", "r") as head_file:
+            ref_line = head_file.readline().strip()
+
+        if ref_line.startswith("ref:"):
+            branch_name = ref_line.split("/")[-1]
+
+            commit_hash_path = f".git/refs/heads/{branch_name}"
+            with open(commit_hash_path, "r") as commit_file:
+                commit_hash = commit_file.readline().strip()
+            return commit_hash
+        else:
+            return "Unknown"
+
+    except Exception as e:
+        logging.warning(e)
 
 
 def start():
