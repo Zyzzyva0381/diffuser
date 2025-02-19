@@ -24,7 +24,7 @@ print('Compacting Comsol models in the current folder.')
 
 # Start Comsol client.
 print('Running Comsol client on single processor core.')
-client = mph.start(cores=1)
+client = mph.start(cores="6.1")
 
 # Loop over model files.
 timer = Timer()

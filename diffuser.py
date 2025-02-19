@@ -122,7 +122,7 @@ class DiffuserFormer:
 
 class RoomEnvironment:
     def __init__(self, cores, filename):
-        self.client = mph.start(cores=None)
+        self.client = mph.start(cores=None, version="6.1")
         file = list(Path.cwd().glob(filename))[0]
         self.raw_model = self.client.load(file)
         self.model = self.raw_model.java

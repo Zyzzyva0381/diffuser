@@ -46,7 +46,7 @@ print(random_points)
 
 np.savetxt('random_points.csv', random_points, delimiter=',', header='% X,Y,Z', comments='')
 
-client = mph.start(cores=None)
+client = mph.start(cores=None, version="6.1")
 raw_model = client.load("acoustics_of_a_room.mph")
 model = raw_model.java
 geo_name = "geom1"
