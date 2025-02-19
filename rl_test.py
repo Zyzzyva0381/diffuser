@@ -38,7 +38,7 @@ class Idiot(PolicyPredictor):
 
 
 class RoomEnv(gym.Env):
-    def __init__(self, switch_p, switch_seed, max_step_count, max_stride, init_length_seed):
+    def __init__(self, switch_steps, switch_seed, max_step_count, max_stride, init_length_seed):
         super(RoomEnv, self).__init__()
         self.configuration_space = spaces.Box(*diffuser.DiffuserFormer.length, diffuser.DiffuserFormer.numbers,
                                               dtype=np.float32)
@@ -48,10 +48,15 @@ class RoomEnv(gym.Env):
         self.action_space = spaces.Box(-max_stride, max_stride, diffuser.DiffuserFormer.numbers,
                                        dtype=np.float32)
 
-        self.switch_p = switch_p
         self.switch_generator = np.random.Generator(np.random.PCG64(switch_seed))
         self.switch_state = bool(self.switch_generator.integers(0, 2))
         logger.info(f"The state of source during initialization of env is: {self.switch_state}")
+        self.switch_indices = []
+        index = 0
+        while index < max_step_count:
+            index += self.switch_generator.integers(*switch_steps).item()
+            self.switch_indices.append(index)
+        logger.info(f"Switch indices are: {self.switch_indices}")
 
         self.init_length_generator = np.random.Generator(np.random.PCG64(init_length_seed))
 
@@ -79,7 +84,7 @@ class RoomEnv(gym.Env):
                               % (diffuser.DiffuserFormer.length[1] - diffuser.DiffuserFormer.length[0])
                               + diffuser.DiffuserFormer.length[0])
         # self.configuration = np.clip(self.configuration + action, *diffuser.DiffuserFormer.length)
-        if self.switch_generator.uniform(0, 1) < self.switch_p:
+        if self.step_count in self.switch_indices:
             self.switch_state = not self.switch_state
             logger.info(f"Switched source to: {self.switch_state}")
         test = tester.Tester()
@@ -110,32 +115,33 @@ def main():
 
     logger_config.start()
 
-    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=60,
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_steps=(8, 12), switch_seed=0, max_step_count=50,
                                                           max_stride=max_stride, init_length_seed=1))
 
     model = Idiot(max_stride, 1)
 
     logger.info("Evaluating Idiot")
-    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5, warn=False)
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=4, warn=False)
 
     logger.info(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}\n")
 
-    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=60,
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_steps=(8, 12), switch_seed=0, max_step_count=50,
                                                           max_stride=max_stride, init_length_seed=1))
 
     model = DDPG("MultiInputPolicy", env, verbose=1, seed=1)
 
     logger.info("Evaluating DDPG")
-    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5, warn=False)
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=4, warn=False)
 
     logger.info(f"mean_reward: {mean_reward:.2f} +/- {std_reward:.2f}\n")
 
     logger.info("Learning ...")
     model.learn(300)
+    model.save("_learned_model")
     logger.info("Learning complete. \n")
 
     logger.info("Evaluating DDPG after learning")
-    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=5)
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=4)
 
     logger.info(f"mean_reward:{mean_reward:.2f} +/- {std_reward}\n")
     logger.info(f"Done. ")
