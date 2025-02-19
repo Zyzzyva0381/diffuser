@@ -3,7 +3,7 @@ import logging
 filename = 'app.log'
 
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=logging.INFO,  # debugs are muted
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     datefmt='%Y-%m-%d %H:%M:%S',
     handlers=[

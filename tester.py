@@ -37,7 +37,7 @@ class Tester:
             except Empty:
                 break
 
-    def boss(self, lengths, mph_file, consecutive=False):
+    def boss(self, lengths, mph_file, consecutive=False):  # no randomness involved
         logger.debug(f"Trying lengths: \n{lengths}")
         jobs = Queue()
         for frequency in self.frequencies:
@@ -55,7 +55,7 @@ class Tester:
                 worker.join()
         else:
             for _ in range(workers):
-                process = Process(target=self.worker, args=(jobs, results, lengths))
+                process = Process(target=self.worker, args=(jobs, results, lengths, mph_file))
                 processes.append(process)
                 process.start()
                 process.join()
@@ -89,7 +89,7 @@ class FakeTester(Tester):
         while True:
             magnitudes = []
             for point in self.points:
-                magnitudes.append(np.random.uniform(0.5, 2))
+                magnitudes.append(1 + np.mean(point).item() + np.mean(lengths).item() + freq / 100)
             results.put([freq, magnitudes])
             try:
                 freq = jobs.get(block=False)
