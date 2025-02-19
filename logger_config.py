@@ -1,6 +1,11 @@
 import logging
+import subprocess
 
 filename = 'app.log'
+
+class MPhLoggerFilter(logging.Filter):
+    def filter(self, record):
+        return record.name != "mph"
 
 logging.basicConfig(
     level=logging.INFO,  # debugs are muted
@@ -11,6 +16,17 @@ logging.basicConfig(
         logging.StreamHandler()
     ]
 )
+
+def get_git_commit_hash():
+    try:
+        commit_hash = subprocess.check_output(["git", "rev-parse", "HEAD"]).strip().decode()
+        return commit_hash
+    except subprocess.CalledProcessError:
+        return "Unknown"
+
+
+def start():
+    logging.info(f"Start triggered, commit hash is {get_git_commit_hash()}")
 
 
 def debug(*args, **kwargs):
@@ -27,6 +43,9 @@ def warning(*args, **kwargs):
 
 def critical(*args, **kwargs):
     logging.critical(*args, **kwargs)
+
+def pray_for_no_bugs():
+    pass
 
 
 if __name__ == '__main__':

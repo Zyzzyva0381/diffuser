@@ -4,8 +4,11 @@ from multiprocessing import cpu_count
 from queue import Empty
 import numpy as np
 import diffuser
-import logger
+import logging
+import logger_config
 
+logger_config.pray_for_no_bugs()
+logger = logging.getLogger("tester")
 
 class Tester:
     frequencies = list(map(round, np.linspace(20, 150, 5)))

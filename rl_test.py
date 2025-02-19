@@ -9,8 +9,12 @@ from stable_baselines3.common.evaluation import evaluate_policy
 from stable_baselines3.common.type_aliases import PolicyPredictor
 
 import diffuser
-import logger
+import logging
+import logger_config
 import tester
+
+logger_config.pray_for_no_bugs()
+logger = logging.getLogger("rl_test")
 
 
 class Idiot(PolicyPredictor):
@@ -47,6 +51,7 @@ class RoomEnv(gym.Env):
         self.switch_p = switch_p
         self.switch_generator = np.random.Generator(np.random.PCG64(switch_seed))
         self.switch_state = bool(self.switch_generator.integers(0, 2))
+        logger.info(f"The state of source during initialization of env is: {self.switch_state}")
 
         self.init_length_generator = np.random.Generator(np.random.PCG64(init_length_seed))
 
@@ -76,6 +81,7 @@ class RoomEnv(gym.Env):
         # self.configuration = np.clip(self.configuration + action, *diffuser.DiffuserFormer.length)
         if self.switch_generator.uniform(0, 1) < self.switch_p:
             self.switch_state = not self.switch_state
+            logger.info(f"Switched source to: {self.switch_state}")
         test = tester.Tester()
         mph_file = "room_left.mph" if self.switch_state else "room_right.mph"
         results = test.boss(self.configuration, mph_file)
@@ -101,6 +107,8 @@ class RoomEnv(gym.Env):
 
 def main():
     max_stride = 0.05
+
+    logger_config.start()
 
     env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_p=0.1, switch_seed=0, max_step_count=60,
                                                           max_stride=max_stride, init_length_seed=1))

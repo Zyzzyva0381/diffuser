@@ -6,6 +6,9 @@ from time import perf_counter as now
 import numpy as np
 import uuid
 from scipy.interpolate import griddata
+import logger_config
+
+mph.config.log.addFilter(logger_config.MPhLoggerFilter())
 
 
 class Interpolator:
