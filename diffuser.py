@@ -50,16 +50,16 @@ class BlockCarver:
     def add_block(self, corner, size, geo_name="geom1"):
         # the room is 5 * 4 * 2.6
         self._count += 1
-        self.model.geom(geo_name).feature().create(f"blk{self._count}", f"Block")
-        self.model.geom(geo_name).feature(f"blk{self._count}").set("pos", list(map(str, corner)))
-        self.model.geom(geo_name).feature(f"blk{self._count}").set("size", list(map(str, size)))
+        self.model.geom(geo_name).feature().create(f"block{self._count}", f"Block")
+        self.model.geom(geo_name).feature(f"block{self._count}").set("pos", list(map(str, corner)))
+        self.model.geom(geo_name).feature(f"block{self._count}").set("size", list(map(str, size)))
 
     def clear(self):
         if self._is_done:
             self.model.geom("geom1").feature().remove("diff")
             self._is_done = False
         for i in range(1, self._count + 1):
-            self.model.geom("geom1").feature().remove(f"blk{i}")
+            self.model.geom("geom1").feature().remove(f"block{i}")
         self._count = 0
 
     def finalize(self, base_name="imp1", geo_name="geom1"):
@@ -68,7 +68,7 @@ class BlockCarver:
         self._is_done = True
         self.model.geom(geo_name).feature().create("diff", "Difference")
         self.model.geom(geo_name).feature("diff").selection("input").set(base_name)
-        block_list = [f"blk{i}" for i in range(1, self._count + 1)]
+        block_list = [f"block{i}" for i in range(1, self._count + 1)]
         self.model.geom(geo_name).feature("diff").selection("input2").set(block_list)
         self.model.geom(geo_name).run("fin")
 
@@ -122,7 +122,7 @@ class DiffuserFormer:
 
 class RoomEnvironment:
     def __init__(self, cores, filename):
-        self.client = mph.start(cores=None, version="6.1")
+        self.client = mph.start(cores=cores, version="6.1")
         file = list(Path.cwd().glob(filename))[0]
         self.raw_model = self.client.load(file)
         self.model = self.raw_model.java
