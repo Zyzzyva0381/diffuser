@@ -12,7 +12,7 @@ model file under its original name, effectively compacting its size.
 import mph
 from pathlib import Path
 from time import perf_counter as now
-from diffuser import Timer
+from diffuser import PrimitiveTimer
 
 
 ########################################
@@ -27,7 +27,7 @@ print('Running Comsol client on single processor core.')
 client = mph.start(cores="6.1")
 
 # Loop over model files.
-timer = Timer()
+timer = PrimitiveTimer()
 for file in Path.cwd().glob('*.mph'):
 
     name = file.relative_to(Path.cwd())

@@ -1,4 +1,5 @@
 import os
+import time
 
 import mph
 from pathlib import Path
@@ -21,7 +22,7 @@ class Interpolator:
         return result
 
 
-class Timer:
+class PrimitiveTimer:
     def __init__(self, margin=4, padding=18):
         self.t0 = None
         self.margin = margin
@@ -38,6 +39,24 @@ class Timer:
     def stop(self):
         elapsed = now() - self.t0
         print(f'{elapsed:.1f} seconds', flush=True)
+
+
+# Define a Timer class to measure elapsed time
+class Timer:
+    def __init__(self, task_name="Task"):
+        self.task_name = task_name  # Initialize the task name for custom labeling
+
+    # This method is called when entering the 'with' block
+    def __enter__(self):
+        self.start_time = time.time()  # Record the start time
+        return self  # Return the Timer instance for potential use within the 'with' block
+
+    # This method is called when exiting the 'with' block
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.end_time = time.time()  # Record the end time
+        self.elapsed_time = self.end_time - self.start_time  # Calculate the elapsed time
+        # Print a custom message with the task name and elapsed time
+        print(f"{self.task_name} took time: {self.elapsed_time:.1f}s")
 
 
 class BlockCarver:
@@ -161,7 +180,7 @@ class RoomEnvironment:
 
 
 def main():
-    timer = Timer()
+    timer = PrimitiveTimer()
     timer.start('Loading')
     try:
         cores = 16
