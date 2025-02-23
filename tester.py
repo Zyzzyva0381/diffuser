@@ -10,6 +10,7 @@ import logger_config
 logger_config.pray_for_no_bugs()
 logger = logging.getLogger("tester")
 
+
 class Tester:
     frequencies = list(map(round, np.linspace(20, 150, 5)))
     points_path = "random_points.csv"
@@ -74,6 +75,8 @@ class Tester:
         for freq in sorted(results.keys()):
             features.append(results[freq])
         features = np.array(features)
+        if len(features) < len(Tester.frequencies):
+            raise RuntimeError("Some (or all) frequencies are missing")
         return 20 * np.log(np.sqrt(((features * 0.00001) ** 2)) / 2e-5) / np.log(10)
 
     @staticmethod

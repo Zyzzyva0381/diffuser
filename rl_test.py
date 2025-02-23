@@ -62,6 +62,7 @@ class RoomEnv(gym.Env):
 
         self.step_count = -1
         self.max_step_count = max_step_count
+        self.last_room = None
 
         self.configuration = None
 
@@ -89,8 +90,17 @@ class RoomEnv(gym.Env):
             logger.info(f"Switched source to: {self.switch_state}")
         test = tester.Tester()
         mph_file = "room_left.mph" if self.switch_state else "room_right.mph"
-        results = test.boss(self.configuration, mph_file)
-        features = {"configuration": self.configuration, "room": test.concat_features(results)}
+        try:
+            results = test.boss(self.configuration, mph_file)
+            this_room = test.concat_features(results)
+            self.last_room = this_room
+        except RuntimeError:
+            this_room = self.last_room
+            logger.warning(f"Room feature concat failed in step {self.step_count}, using last step's as a substitute")
+        except Exception as exception:
+            this_room = self.last_room
+            logger.warning(f"Room feature calculation failed, using last step's as a substitute: {exception}")
+        features = {"configuration": self.configuration, "room": this_room}
         reward = None
         if self.step_count:  # if step 0, it means reset, no reward required
             reward = 1 / test.get_reward(features["room"])
