@@ -66,7 +66,7 @@ class RoomEnv(gym.Env):
 
         self.configuration = None
 
-    def reset(self, seed=None, options=None):
+    def reset(self, seed=None, options=None):  # init state may differ between episodes!
         logger.info("Perform reset")
         self.step_count = -1
         super().reset(seed=seed, options=options)
@@ -151,6 +151,14 @@ def main():
     logger.info("Learning complete. \n")
 
     logger.info("Evaluating DDPG after learning")
+    mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=4)
+
+    logger.info(f"mean_reward:{mean_reward:.2f} +/- {std_reward}\n")
+
+    env = make_vec_env(RoomEnv, n_envs=1, env_kwargs=dict(switch_steps=(8, 12), switch_seed=1, max_step_count=50,
+                                                          max_stride=max_stride, init_length_seed=1))
+
+    logger.info("Evaluating DDPG after learning and seed-changing")
     mean_reward, std_reward = evaluate_policy(model, env, n_eval_episodes=4)
 
     logger.info(f"mean_reward:{mean_reward:.2f} +/- {std_reward}\n")
