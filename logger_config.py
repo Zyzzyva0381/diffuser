@@ -1,5 +1,4 @@
 import logging
-import subprocess
 
 filename = 'app.log'
 
@@ -40,6 +39,7 @@ def get_git_commit_hash():
 
 
 def start():
+    logging.info(f"\n-----------------------")
     logging.info(f"Start triggered, commit hash is {get_git_commit_hash()}")
 
 
