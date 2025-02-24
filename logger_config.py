@@ -3,9 +3,11 @@ import subprocess
 
 filename = 'app.log'
 
+
 class MPhLoggerFilter(logging.Filter):
     def filter(self, record):
         return record.name != "mph"
+
 
 logging.basicConfig(
     level=logging.INFO,  # debugs are muted
@@ -16,6 +18,7 @@ logging.basicConfig(
         logging.StreamHandler()
     ]
 )
+
 
 def get_git_commit_hash():
     try:
@@ -54,6 +57,7 @@ def warning(*args, **kwargs):
 
 def critical(*args, **kwargs):
     logging.critical(*args, **kwargs)
+
 
 def pray_for_no_bugs():
     pass

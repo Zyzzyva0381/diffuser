@@ -49,20 +49,15 @@ class RoomEnv(gym.Env):
                                        dtype=np.float32)
 
         self.switch_generator = np.random.Generator(np.random.PCG64(switch_seed))
-        self.switch_state = bool(self.switch_generator.integers(0, 2))
-        logger.info(f"The state of source during initialization of env is: {self.switch_state}")
-        self.switch_indices = []
-        index = 0
-        while index < max_step_count:
-            index += self.switch_generator.integers(*switch_steps).item()
-            self.switch_indices.append(index)
-        logger.info(f"Switch indices are: {self.switch_indices}")
+        self.switch_state = None
+        self.switch_steps = switch_steps  # The range of the interval between switches
 
         self.init_length_generator = np.random.Generator(np.random.PCG64(init_length_seed))
 
         self.step_count = -1
         self.max_step_count = max_step_count
         self.last_room = None
+        self.switch_indices = []
 
         self.configuration = None
 
@@ -70,8 +65,20 @@ class RoomEnv(gym.Env):
         logger.info("Perform reset")
         self.step_count = -1
         super().reset(seed=seed, options=options)
+
         self.configuration = self.init_length_generator.uniform(*diffuser.DiffuserFormer.length,
                                                                 diffuser.DiffuserFormer.numbers).astype(np.float32)
+
+        self.switch_state = bool(self.switch_generator.integers(0, 2))
+        self.switch_indices = []
+        index = 0
+        while index < self.max_step_count:
+            index += self.switch_generator.integers(*self.switch_steps).item()
+            if index <= self.max_step_count:
+                self.switch_indices.append(index)
+        logger.info(f"The state of source during reset of env is: {self.switch_state}, "
+                    f"while Switch indices are: {self.switch_indices}")
+
         action = np.zeros(self.action_space.sample().shape, dtype=np.float32)
         features, _, _, _, _ = self.step(action)
         return features, {}  # empty info dict
