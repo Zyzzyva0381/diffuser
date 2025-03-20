@@ -12,7 +12,7 @@ logger = logging.getLogger("tester")
 
 
 class Tester:
-    frequencies = list(map(round, np.linspace(20, 150, 5)))
+    frequencies = [176]  # list(map(round, np.linspace(20, 150, 5)))
     points_path = "random_points.csv"
     points = np.genfromtxt(points_path, delimiter=',', comments="%")
 

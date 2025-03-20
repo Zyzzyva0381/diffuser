@@ -95,7 +95,7 @@ class BlockCarver:
 class DiffuserFormer:
     block_size = (0.3, 0.3)  # bottom size of a block
     numbers = (12, 5)  # number of blocks
-    length = (0, 0.3)  # range of length
+    length = (0, 1.0)  # range of length
     origin = (0, 0.2, 0.95)  # origin coords
     coords_mapping = (2, 0, 1)  # how real xyz correspond local dimensions
 
