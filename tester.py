@@ -77,7 +77,7 @@ class Tester:
         features = np.array(features)
         if len(features) < len(Tester.frequencies):
             raise RuntimeError("Some (or all) frequencies are missing")
-        return 20 * np.log(np.sqrt(((features * 0.00001) ** 2)) / 2e-5) / np.log(10)
+        return features ** 2
 
     @staticmethod
     def get_reward(features):
@@ -108,7 +108,7 @@ def main():
     timer.start("Start")
     np.random.seed(114514)
     numbers1 = np.random.uniform(*diffuser.DiffuserFormer.length, size=diffuser.DiffuserFormer.numbers)
-    numbers2 = numbers1
+    numbers2 = np.full(diffuser.DiffuserFormer.numbers, 0.5)
     test = Tester()
     results1 = test.boss(numbers1, mph_file="room_left.mph")
     print("results1:", results1)
@@ -116,7 +116,7 @@ def main():
     print("features1:", features1)
     reward1 = test.get_reward(features1)
     print("reward1:", reward1)
-    results2 = test.boss(numbers2, mph_file="room_right.mph")
+    results2 = test.boss(numbers2, mph_file="room_left.mph")
     print("results2:", results2)
     features2 = test.concat_features(results2)
     print("features2:", features2)

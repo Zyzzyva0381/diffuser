@@ -26,7 +26,7 @@ def generate_random_points_in_hull(hull, n_points):
         # x_min, x_max = np.min(hull.points[:, 0]), np.max(hull.points[:, 0])
         # y_min, y_max = np.min(hull.points[:, 1]), np.max(hull.points[:, 1])
         # z_min, z_max = np.min(hull.points[:, 2]), np.max(hull.points[:, 2])
-        x_min, x_max = 0.4, 4.4
+        x_min, x_max = 1.1, 4.4
         y_min, y_max = 0.3, 3.7
         z_min, z_max = 0.5, 2.0
 
